@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { createSession } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,22 +31,27 @@ export async function POST(req: NextRequest) {
         phone: phoneClean,
         passwordHash,
         role,
-        isPhoneVerified: false,
+        isPhoneVerified: true, // Demo: doğrulama atlandı
       },
     });
 
-    // Demo: SMS yerine 6 haneli kod oluştur
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 dk
+    // Direkt oturum aç
+    const token = await createSession({ userId: user.id, role: user.role, phone: user.phone });
 
-    await prisma.phoneVerification.create({
-      data: { userId: user.id, phone: phoneClean, code, expiresAt },
+    const response = NextResponse.json({
+      message: "Kayıt başarılı.",
+      user: { id: user.id, role: user.role, fullName: user.fullName },
+    }, { status: 201 });
+
+    response.cookies.set("session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60,
+      path: "/",
     });
 
-    // Demo modda kodu console'a yaz (gerçekte SMS gönderilir)
-    console.log(`[SMS DEMO] ${phoneClean} için doğrulama kodu: ${code}`);
-
-    return NextResponse.json({ message: "Kayıt başarılı. Doğrulama kodu gönderildi.", userId: user.id }, { status: 201 });
+    return response;
   } catch (err) {
     console.error(err);
     return NextResponse.json({ error: "Sunucu hatası." }, { status: 500 });

@@ -38,7 +38,10 @@ function KayitFormu() {
       if (!res.ok) {
         setHata(data.error || "Kayıt sırasında hata oluştu.");
       } else {
-        router.push(`/dogrulama?phone=${encodeURIComponent(form.phone)}`);
+        const role = data.user?.role;
+        if (role === "ADMIN") router.push("/admin");
+        else if (role === "TEDARIKCI") router.push("/tedarikci");
+        else router.push("/alici");
       }
     } catch {
       setHata("Sunucu hatası. Lütfen tekrar deneyin.");
