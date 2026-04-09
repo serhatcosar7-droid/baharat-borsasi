@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  role            String   @default("ALICI") // ALICI | TEDARIKCI | ADMIN
+  fullName        String
+  companyName     String?
+  phone           String   @unique
+  email           String?  @unique
+  passwordHash    String
+  isPhoneVerified Boolean  @default(false)
+  status          String   @default("AKTIF") // AKTIF | PASIF | ASKIDA
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  phoneVerifications PhoneVerification[]
+  productRequests    ProductRequest[]
+  offers             Offer[]
+  subscriptions      Subscription[]
+  notifications      Notification[]
+  adminLogs          AdminLog[]
+}
+
+model PhoneVerification {
+  id        String   @id @default(cuid())
+  userId    String
+  phone     String
+  code      String
+  expiresAt DateTime
+  isUsed    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  productRequests ProductRequest[]
+}
+
+model ProductRequest {
+  id               String   @id @default(cuid())
+  buyerId          String
+  categoryId       String
+  productName      String
+  productForm      String
+  quantity         Float
+  unit             String
+  qualityNotes     String?
+  originPreference String?
+  deliveryLocation String
+  deliveryTerms    String?
+  paymentTerms     String?
+  offerDeadline    DateTime
+  description      String?
+  companyName      String
+  status           String   @default("ACIK") // ACIK | KAPALI | SONUCLANDI | IPTAL
+  isPublic         Boolean  @default(true)
+  viewCount        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  buyer       User                @relation(fields: [buyerId], references: [id])
+  category    Category            @relation(fields: [categoryId], references: [id])
+  offers      Offer[]
+  attachments RequestAttachment[]
+}
+
+model RequestAttachment {
+  id        String   @id @default(cuid())
+  requestId String
+  fileName  String
+  fileUrl   String
+  fileType  String
+  createdAt DateTime @default(now())
+
+  request ProductRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+}
+
+model Offer {
+  id           String   @id @default(cuid())
+  requestId    String
+  supplierId   String
+  unitPrice    Float
+  currency     String   @default("TRY")
+  minOrderQty  Float?
+  leadTime     String
+  stockStatus  String
+  origin       String?
+  note         String?
+  validityDate DateTime
+  status       String   @default("BEKLEMEDE") // BEKLEMEDE | KABUL_EDILDI | REDDEDILDI | SURESI_DOLDU
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  request  ProductRequest @relation(fields: [requestId], references: [id])
+  supplier User           @relation(fields: [supplierId], references: [id])
+}
+
+model Package {
+  id          String   @id @default(cuid())
+  name        String
+  duration    Int
+  price       Float
+  currency    String   @default("TRY")
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  userId    String
+  packageId String
+  status    String   @default("AKTIF") // AKTIF | PASIF | SURESI_DOLDU
+  startDate DateTime @default(now())
+  endDate   DateTime
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  package Package @relation(fields: [packageId], references: [id])
+}
+
+model SiteSettings {
+  id                  String   @id @default("settings")
+  freePeriodMonths    Int      @default(3)
+  freePeriodStartDate DateTime @default(now())
+  maintenanceMode     Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AdminLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  admin User @relation(fields: [adminId], references: [id])
+}
