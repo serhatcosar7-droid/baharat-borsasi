@@ -10,6 +10,7 @@ export interface SessionPayload {
   userId: string;
   role: string;
   phone: string;
+  [key: string]: string;
 }
 
 export async function createSession(payload: SessionPayload): Promise<string> {
